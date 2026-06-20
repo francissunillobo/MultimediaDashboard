@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Car Multimedia App — Design Document</title>
+<style>
+  /* ── Base ───────────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0D0D18;
+    --surface:   #14142A;
+    --surface2:  #1E1E38;
+    --cyan:      #00D4FF;
+    --orange:    #FF6B35;
+    --green:     #00FF88;
+    --red:       #FF3D3D;
+    --purple:    #AA00FF;
+    --yellow:    #FFD700;
+    --text:      #E0E0FF;
+    --muted:     #8080AA;
+    --border:    #2A2A4A;
+    --tag-mvvm:  #003366;
+    --tag-mvi:   #330033;
+    --tag-comp:  #003322;
+    --tag-perf:  #332200;
+    --tag-notif: #331100;
+    --radius:    10px;
+    --font:      'Segoe UI', system-ui, sans-serif;
+    --mono:      'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 14px;
+  }
+
+  /* ── Layout ─────────────────────────────────────────────────────────── */
+  .page-wrap { max-width: 960px; margin: 0 auto; padding: 40px 32px; }
+
+  /* ── Cover page ─────────────────────────────────────────────────────── */
+  .cover {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+    padding: 60px 32px;
+    gap: 20px;
+  }
+  .cover-badge {
+    background: var(--cyan);
+    color: var(--bg);
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 3px;
+    padding: 6px 18px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+  .cover h1 {
+    font-size: 48px;
+    font-weight: 900;
+    line-height: 1.15;
+    background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cover-sub {
+    font-size: 18px;
+    color: var(--muted);
+    max-width: 580px;
+  }
+  .cover-pills {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .cover-meta {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── TOC ─────────────────────────────────────────────────────────────── */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin: 48px 0;
+  }
+  .toc h2 {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .toc ol { padding-left: 20px; }
+  .toc li { margin: 6px 0; }
+  .toc a { color: var(--text); text-decoration: none; }
+  .toc a:hover { color: var(--cyan); }
+
+  /* ── Chapter heading ────────────────────────────────────────────────── */
+  .chapter {
+    margin-top: 64px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+  .chapter-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 6px;
+  }
+  .chapter h2 {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .chapter-intro {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 700px;
+    margin-bottom: 32px;
+    border-left: 3px solid var(--cyan);
+    padding-left: 14px;
+  }
+
+  /* ── Section heading ────────────────────────────────────────────────── */
+  h3 { font-size: 18px; font-weight: 700; color: var(--text); margin: 32px 0 10px; }
+  h4 { font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin: 22px 0 8px; }
+
+  /* ── What / Why / How cards ─────────────────────────────────────────── */
+  .wwh { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin: 20px 0; }
+  @media(max-width:720px){ .wwh { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+  .card-label { font-size: 10px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; padding: 3px 9px; border-radius: 20px; display: inline-block; }
+  .card-what .card-label { background: #003355; color: var(--cyan); }
+  .card-why  .card-label { background: #2a1500; color: var(--orange); }
+  .card-how  .card-label { background: #002a15; color: var(--green); }
+  .card p { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+  /* ── Code blocks ────────────────────────────────────────────────────── */
+  pre {
+    background: #090910;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    margin: 16px 0;
+  }
+  code { font-family: var(--mono); font-size: 12.5px; }
+  p code, li code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; color: var(--cyan); font-size: 12px; }
+
+  .kw  { color: #C792EA; }
+  .fn  { color: #82AAFF; }
+  .str { color: #C3E88D; }
+  .cm  { color: #546E7A; font-style: italic; }
+  .ty  { color: #FFCB6B; }
+  .an  { color: #FF6B35; }
+  .nb  { color: #00FF88; }
+
+  /* ── Tags ───────────────────────────────────────────────────────────── */
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; margin: 2px 3px 2px 0; }
+  .tag-mvvm  { background: var(--tag-mvvm);  color: #80AAFF; border: 1px solid #80AAFF44; }
+  .tag-mvi   { background: var(--tag-mvi);   color: #CC88FF; border: 1px solid #CC88FF44; }
+  .tag-comp  { background: var(--tag-comp);  color: var(--green); border: 1px solid #00FF8844; }
+  .tag-perf  { background: var(--tag-perf);  color: var(--yellow); border: 1px solid #FFD70044; }
+  .tag-notif { background: var(--tag-notif); color: var(--orange); border: 1px solid #FF6B3544; }
+
+  /* ── Diagram boxes ──────────────────────────────────────────────────── */
+  .diagram { background: #090910; border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: #9090BB; margin: 20px 0; white-space: pre; overflow-x: auto; }
+
+  /* ── Table ──────────────────────────────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; margin: 18px 0; }
+  th { text-align: left; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--cyan); padding: 10px 14px; background: var(--surface2); border-bottom: 2px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); vertical-align: top; }
+  td:first-child { color: var(--text); font-weight: 500; }
+  tr:hover td { background: var(--surface); }
+
+  /* ── Info / tip boxes ───────────────────────────────────────────────── */
+  .note { background: #001a30; border-left: 4px solid var(--cyan); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px; margin: 18px 0; font-size: 13px; color: var(--muted); }
+  .note strong { color: var(--cyan); }
+  .warn { background: #2a1200; border-left: 4px solid var(--orange); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px; margin: 18px 0; font-size: 13px; color: var(--muted); }
+  .warn strong { color: var(--orange); }
+
+  /* ── Screen mockup ──────────────────────────────────────────────────── */
+  .mockup { border: 2px solid var(--border); border-radius: 14px; overflow: hidden; margin: 20px 0; background: #090910; }
+  .mockup-bar { background: var(--surface2); padding: 10px 16px; font-size: 11px; color: var(--cyan); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .mockup-body { padding: 18px; font-family: var(--mono); font-size: 12px; color: #8080AA; white-space: pre; overflow-x: auto; }
+
+  /* ── Numbered steps ─────────────────────────────────────────────────── */
+  .steps { counter-reset: step; list-style: none; margin: 16px 0; }
+  .steps li { counter-increment: step; display: flex; gap: 14px; margin: 12px 0; font-size: 13px; color: var(--muted); }
+  .steps li::before { content: counter(step); min-width: 26px; height: 26px; background: var(--cyan); color: var(--bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; flex-shrink: 0; }
+  ul.check { list-style: none; margin: 12px 0; }
+  ul.check li { padding: 5px 0; font-size: 13px; color: var(--muted); }
+  ul.check li::before { content: "✓  "; color: var(--green); font-weight: 700; }
+
+  /* ── Footer ─────────────────────────────────────────────────────────── */
+  .footer { margin-top: 80px; padding-top: 32px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--muted); }
+
+  /* ── Print styles ───────────────────────────────────────────────────── */
+  @media print {
+    body { background: #fff; color: #111; font-size: 11px; }
+    :root { --bg:#fff; --surface:#f5f5f5; --surface2:#efefef; --text:#111; --muted:#555; --border:#ddd; --cyan:#0066aa; --orange:#c05010; --green:#006622; --purple:#550099; }
+    .cover { min-height: auto; page-break-after: always; }
+    .chapter { page-break-before: always; }
+    pre { border-left: 3px solid #0066aa; }
+    .card { border: 1px solid #ddd; }
+    a { color: inherit; text-decoration: none; }
+    .cover h1 { -webkit-text-fill-color: #0066aa; }
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-badge">Design Document</div>
+  <h1>Car Multimedia<br>Dashboard App</h1>
+  <p class="cover-sub">A complete guide to the UI design, architecture patterns, and Jetpack Compose features — explained in <strong>What · Why · How</strong> format.</p>
+  <div class="cover-pills">
+    <span class="pill">Jetpack Compose</span><span class="pill">MVVM</span><span class="pill">MVI</span>
+    <span class="pill">Navigation Compose</span><span class="pill">Canvas API</span><span class="pill">Animations</span>
+    <span class="pill">Notifications</span><span class="pill">Kotlin Coroutines</span><span class="pill">Material 3</span><span class="pill">Performance</span>
+  </div>
+  <p class="cover-meta">Kotlin from Scratch — EP02 &nbsp;|&nbsp; Android SDK 36 &nbsp;|&nbsp; June 2026</p>
+</div>
+
+<!-- TOC -->
+<div class="toc">
+  <h2>Table of Contents</h2>
+  <ol>
+    <li><a href="#ch1">App Overview &amp; UI Layout</a></li>
+    <li><a href="#ch2">Jetpack Compose — The Foundation</a></li>
+    <li><a href="#ch3">MVVM Architecture Pattern</a></li>
+    <li><a href="#ch4">MVI Architecture Pattern</a></li>
+    <li><a href="#ch5">State Management in Compose</a></li>
+    <li><a href="#ch6">Navigation Compose</a></li>
+    <li><a href="#ch7">Canvas API — Custom Speedometer</a></li>
+    <li><a href="#ch8">Animations in Compose</a></li>
+    <li><a href="#ch9">LazyColumn — Performance-First Lists</a></li>
+    <li><a href="#ch10">Side Effects — LaunchedEffect &amp; DisposableEffect</a></li>
+    <li><a href="#ch11">Android Notifications</a></li>
+    <li><a href="#ch12">Performance Optimizations</a></li>
+    <li><a href="#ch13">Material 3 Components Used</a></li>
+    <li><a href="#ch14">Architecture Decision Record</a></li>
+  </ol>
+</div>
+
+<!-- CH 1 -->
+<div class="chapter" id="ch1">
+  <div class="chapter-num">Chapter 01</div>
+  <h2>App Overview &amp; UI Layout</h2>
+  <p class="chapter-intro">The app is a dark-themed car multimedia dashboard with four screens, persistent bottom navigation, and live-updating telemetry. Each screen teaches a different architecture or Compose concept.</p>
+
+  <h3>Four-Screen Layout</h3>
+  <table>
+    <tr><th>Screen</th><th>Pattern</th><th>Primary Concept</th><th>Tags</th></tr>
+    <tr><td>Dashboard</td><td>MVVM</td><td>Canvas gauge, StateFlow, split Row layout</td><td><span class="tag tag-mvvm">MVVM</span><span class="tag tag-comp">Compose</span></td></tr>
+    <tr><td>Music Player</td><td>MVI</td><td>Intent→State→Effect, LazyColumn playlist</td><td><span class="tag tag-mvi">MVI</span><span class="tag tag-notif">Notifications</span></td></tr>
+    <tr><td>Car Alerts</td><td>MVVM</td><td>AnimatedVisibility, stable keys, read/unread</td><td><span class="tag tag-mvvm">MVVM</span><span class="tag tag-comp">Compose</span></td></tr>
+    <tr><td>Settings</td><td>MVVM</td><td>Switch, Slider, FilterChip, grouped list</td><td><span class="tag tag-mvvm">MVVM</span><span class="tag tag-comp">Material 3</span></td></tr>
+  </table>
+
+  <h3>Dashboard Wireframe</h3>
+  <div class="mockup">
+    <div class="mockup-bar">Dashboard Screen</div>
+    <div class="mockup-body">┌─────────────────────────────────────────────────────────┐
+│  CAR DASHBOARD               Tesla Model S  ENGINE ON   │
+├──────────────────────────┬──────────────────────────────┤
+│                          │  ┌──────────┐ ┌──────────┐  │
+│        ╭──────────╮      │  │  RPM     │ │  TEMP    │  │
+│       ╱    120     ╲     │  │  3600    │ │  88°C    │  │
+│      │  ══════════  │    │  └──────────┘ └──────────┘  │
+│       ╲            ╱     │  ┌──────────┐               │
+│        ╰──────────╯      │  │  GEAR  4 │ FUEL ▓▓▓▓░░  │
+│           km/h           │  └──────────┘ BATT ▓▓▓▓▓░  │
+└──────────────────────────┴──────────────────────────────┘
+│  ⊞ Dashboard    ♫ Music    🔔 Alerts    ⚙ Settings      │
+└─────────────────────────────────────────────────────────┘</div>
+  </div>
+
+  <h3>Music Player Wireframe</h3>
+  <div class="mockup">
+    <div class="mockup-bar">Music Screen (MVI)</div>
+    <div class="mockup-body">┌─────────────────────────────────────────────────────────┐
+│  ┌──────────────┐  Midnight Drive                       │
+│  │              │  The Weeknd • After Hours             │
+│  │  ALBUM ART   │                                       │
+│  │  (colored)   │  ━━━━━━━━━━━━━━━━━━○─────────────    │
+│  └──────────────┘  1:23                        4:13     │
+│                                                         │
+│           ⇌      ⏮     ●  PLAY      ⏭     ↻          │
+├─────────────────────────────────────────────────────────┤
+│  PLAYLIST                                               │
+│  ● Midnight Drive    The Weeknd         4:13            │
+│    Blinding Lights   The Weeknd         3:20            │
+│    Thunder Road      Bruce Springsteen  4:55            │
+│    Highway to Hell   AC/DC              3:28            │
+└─────────────────────────────────────────────────────────┘</div>
+  </div>
+
+  <h3>Color Palette</h3>
+  <table>
+    <tr><th>Name</th><th>Hex</th><th>Used For</th></tr>
+    <tr><td>CarBackground</td><td>#0A0A0F</td><td>Screen backgrounds</td></tr>
+    <tr><td>CarSurface</td><td>#14141F</td><td>Cards, bottom bar, panels</td></tr>
+    <tr><td>CarCyan</td><td>#00D4FF</td><td>Primary accent, speedometer arc, active tab</td></tr>
+    <tr><td>CarGreen</td><td>#00FF88</td><td>Safe speed, engine on, battery</td></tr>
+    <tr><td>CarYellow</td><td>#FFD700</td><td>Medium speed, caution</td></tr>
+    <tr><td>CarRed</td><td>#FF3D3D</td><td>High speed, danger alerts</td></tr>
+    <tr><td>CarOrange</td><td>#FF6B35</td><td>Warnings, low fuel</td></tr>
+    <tr><td>CarPurple</td><td>#AA00FF</td><td>Music accent, album art</td></tr>
+  </table>
+</div>
+
+<!-- CH 2 -->
+<div class="chapter" id="ch2">
+  <div class="chapter-num">Chapter 02</div>
+  <h2>Jetpack Compose — The Foundation</h2>
+  <p class="chapter-intro">Jetpack Compose is Android's modern declarative UI toolkit. Instead of inflating XML layouts and mutating Views imperatively, you describe <em>what the UI should look like</em> given the current state — Compose handles the rendering.</p>
+
+  <div class="wwh">
+    <div class="card card-what"><span class="card-label">What</span><p>A declarative UI framework where <code>@Composable</code> functions describe the UI. When state changes, Compose automatically re-runs only the composables that read that state.</p></div>
+    <div class="card card-why"><span class="card-label">Why</span><p>Traditional Android XML + View system requires you to manually find views by ID and update them. Compose eliminates that boilerplate and makes UI code testable, reusable, and type-safe in pure Kotlin.</p></div>
+    <div class="card card-how"><span class="card-label">How</span><p>Every screen is a <code>@Composable</code> function. <code>MainActivity.setContent {}</code> is the single entry point. All UI is built by composing smaller functions together.</p></div>
+  </div>
+
+  <h3>Composable Hierarchy</h3>
+  <div class="diagram">AppNavigation()
+  └── Scaffold()
+        ├── CarBottomBar()              // NavigationBar with 4 tabs
+        └── NavHost()
+              ├── DashboardScreen()
+              │     ├── DashboardHeader()
+              │     ├── SpeedometerPanel()
+              │     │     └── Canvas { drawSpeedometer() }
+              │     ├── StatCard()      × 3
+              │     └── ProgressStatCard() × 2
+              ├── MusicScreen()
+              │     ├── NowPlayingPanel()
+              │     │     ├── AlbumArtBox (animateColorAsState)
+              │     │     ├── Slider (seek bar)
+              │     │     └── Playback controls row
+              │     └── LazyColumn { PlaylistItem() × N }
+              ├── NotificationsScreen()
+              │     └── LazyColumn { NotificationCard() × N }
+              └── SettingsScreen()
+                    └── LazyColumn
+                          ├── SliderSettingRow() × 2
+                          ├── ChipSettingRow()   × 2
+                          └── ToggleSettingRow() × 3</div>
+
+  <h3>Core Rules of Composables</h3>
+  <ul class="check">
+    <li>Composables must be <strong>idempotent</strong> — same inputs always produce the same UI</li>
+    <li>Composables must be <strong>side-effect free</strong> — use <code>LaunchedEffect</code> for any I/O or async work</li>
+    <li>State flows <strong>down</strong> as parameters, events flow <strong>up</strong> as lambdas (Unidirectional Data Flow)</li>
+    <li>Never read or write a <code>MutableState</code> from a background thread — use <code>StateFlow</code></li>
+  </ul>
+</div>
+
+<!-- CH 3 -->
+<div class="chapter" id="ch3">
+  <div class="chapter-num">Chapter 03</div>
+  <h2>MVVM — Model View ViewModel</h2>
+  <p class="chapter-intro">MVVM separates the UI (View) from the business logic (ViewModel) and the data (Model). Used in Dashboard, Settings, and Notifications screens.</p>
+
+  <div class="wwh">
+    <div class="card card-what"><span class="card-label">What</span><p><strong>Model</strong> = data classes + repositories.<br><strong>ViewModel</strong> = transforms model data into UI state, survives configuration changes.<br><strong>View</strong> = composable that observes ViewModel state and renders it.</p></div>
+    <div class="card card-why"><span class="card-label">Why</span><p>Keeps business logic out of composables. The ViewModel lives through screen rotations — no data loss. Only one source of truth for each screen's state.</p></div>
+    <div class="card card-how"><span class="card-label">How</span><p>ViewModel exposes a single <code>StateFlow&lt;UiState&gt;</code>. The composable calls <code>collectAsStateWithLifecycle()</code> which triggers recomposition whenever state changes.</p></div>
+  </div>
+
+  <h3>MVVM Data Flow</h3>
+  <div class="diagram">┌─────────────────────────────────────────────────────────────────┐
+│                    UI LAYER (Composable)                         │
+│   val uiState by vm.uiState.collectAsStateWithLifecycle()       │
+└──────────────────────────────────┬──────────────────────────────┘
+                                   │ reads state
+                    ┌──────────────▼──────────────┐
+                    │       DashboardViewModel     │
+                    │                             │
+                    │  private val _uiState =     │
+                    │    MutableStateFlow(...)    │
+                    │                             │
+                    │  val uiState =              │
+                    │    _uiState.asStateFlow()   │
+                    │                             │
+                    │  viewModelScope.launch {    │
+                    │    repository.stream()      │
+                    │      .collect { stats ->    │
+                    │        _uiState.update { }  │
+                    │      }                      │
+                    │  }                          │
+                    └──────────────┬──────────────┘
+                                   │ reads from
+                    ┌──────────────▼──────────────┐
+                    │         DATA LAYER           │
+                    │  FakeCarRepository           │
+                    │  └─ Flow&lt;CarStats&gt; /1s      │
+                    └─────────────────────────────┘</div>
+
+  <h3>DashboardViewModel — Annotated</h3>
+  <pre><span class="kw">class</span> <span class="ty">DashboardViewModel</span>(
+    <span class="kw">private val</span> repository: <span class="ty">CarRepository</span> = <span class="ty">FakeCarRepository</span>()
+) : <span class="ty">ViewModel</span>() {
+
+    <span class="cm">// Private mutable — only ViewModel writes here</span>
+    <span class="kw">private val</span> _uiState = <span class="fn">MutableStateFlow</span>(<span class="ty">DashboardUiState</span>())
+
+    <span class="cm">// Public read-only — Screen observes this</span>
+    <span class="kw">val</span> uiState: <span class="ty">StateFlow</span>&lt;<span class="ty">DashboardUiState</span>&gt; = _uiState.<span class="fn">asStateFlow</span>()
+
+    <span class="kw">init</span> { <span class="fn">collectTelemetry</span>() }
+
+    <span class="kw">private fun</span> <span class="fn">collectTelemetry</span>() {
+        <span class="cm">// viewModelScope auto-cancels when ViewModel clears</span>
+        viewModelScope.<span class="fn">launch</span> {
+            repository.<span class="fn">streamCarStats</span>()
+                .<span class="fn">catch</span> { e -> _uiState.<span class="fn">update</span> { it.<span class="fn">copy</span>(errorMessage = e.message) } }
+                .<span class="fn">collect</span> { stats ->
+                    <span class="cm">// .update{} is thread-safe and atomic</span>
+                    _uiState.<span class="fn">update</span> { it.<span class="fn">copy</span>(stats = stats, isLoading = <span class="nb">false</span>) }
+                }
+        }
+    }
+}</pre>
+
+  <div class="note"><strong>Key insight:</strong> The composable never mutates anything. It only <em>reads</em> from <code>uiState</code> and calls ViewModel functions when the user acts. This is Unidirectional Data Flow (UDF).</div>
+</div>
+
+<!-- CH 4 -->
+<div class="chapter" id="ch4">
+  <div class="chapter-num">Chapter 04</div>
+  <h2>MVI — Model View Intent</h2>
+  <p class="chapter-intro">MVI extends MVVM by formalizing all user actions as typed Intent objects, and separating one-shot side effects from ongoing state. Used exclusively in the Music Player screen.</p>
+
+  <div class="wwh">
+    <div class="card card-what"><span class="card-label">What</span><p>Three contracts between Screen and ViewModel:<br><strong>State</strong> — the complete, immutable UI snapshot.<br><strong>Intent</strong> — every possible user action as a sealed class.<br><strong>Effect</strong> — one-shot events (toast, notification) delivered via Channel.</p></div>
+    <div class="card card-why"><span class="card-label">Why</span><p>Eliminates ambiguity about what causes state changes. Every mutation is traceable to exactly one Intent. Effects via Channel guarantee they are consumed <em>exactly once</em> — not replayed on recomposition.</p></div>
+    <div class="card card-how"><span class="card-label">How</span><p>Screen calls <code>vm.processIntent(MusicIntent.PlayPause)</code>. The ViewModel's <code>when(intent)</code> dispatches to the correct reducer. Effects are sent to a <code>Channel</code> and collected via <code>LaunchedEffect</code>.</p></div>
+  </div>
+
+  <h3>The Three MVI Contracts</h3>
+  <pre><span class="cm">// 1. MusicIntent.kt — sealed class covers ALL user actions</span>
+<span class="kw">sealed class</span> <span class="ty">MusicIntent</span> {
+    <span class="kw">data object</span> <span class="ty">PlayPause</span>     : <span class="ty">MusicIntent</span>()
+    <span class="kw">data object</span> <span class="ty">NextSong</span>      : <span class="ty">MusicIntent</span>()
+    <span class="kw">data object</span> <span class="ty">PreviousSong</span>  : <span class="ty">MusicIntent</span>()
+    <span class="kw">data object</span> <span class="ty">ToggleShuffle</span> : <span class="ty">MusicIntent</span>()
+    <span class="kw">data class</span>  <span class="ty">SelectSong</span>(<span class="kw">val</span> songId: <span class="ty">Int</span>)    : <span class="ty">MusicIntent</span>()
+    <span class="kw">data class</span>  <span class="ty">SeekTo</span>(<span class="kw">val</span> positionMs: <span class="ty">Long</span>)  : <span class="ty">MusicIntent</span>()
+}
+
+<span class="cm">// 2. MusicUiState.kt — single immutable snapshot</span>
+<span class="kw">data class</span> <span class="ty">MusicUiState</span>(
+    <span class="kw">val</span> songs: <span class="ty">List</span>&lt;<span class="ty">Song</span>&gt;       = <span class="fn">emptyList</span>(),
+    <span class="kw">val</span> currentSongIndex: <span class="ty">Int</span>   = <span class="nb">0</span>,
+    <span class="kw">val</span> isPlaying: <span class="ty">Boolean</span>      = <span class="nb">false</span>,
+    <span class="kw">val</span> currentPositionMs: <span class="ty">Long</span> = <span class="nb">0L</span>,
+    <span class="kw">val</span> repeatMode: <span class="ty">RepeatMode</span>  = <span class="ty">RepeatMode</span>.OFF
+)
+
+<span class="cm">// 3. MusicEffect.kt — one-shot events, NOT state</span>
+<span class="kw">sealed class</span> <span class="ty">MusicEffect</span> {
+    <span class="kw">data class</span>  <span class="ty">ShowNotification</span>(<span class="kw">val</span> song: <span class="ty">Song</span>) : <span class="ty">MusicEffect</span>()
+    <span class="kw">data object</span> <span class="ty">DismissNotification</span>              : <span class="ty">MusicEffect</span>()
+    <span class="kw">data class</span>  <span class="ty">ShowToast</span>(<span class="kw">val</span> message: <span class="ty">String</span>)   : <span class="ty">MusicEffect</span>()
+}</pre>
+
+  <h3>MVI Cycle Diagram</h3>
+  <div class="diagram">          USER TAPS PLAY BUTTON
+                   │
+                   │  vm.processIntent(MusicIntent.PlayPause)
+                   ▼
+        ┌──────────────────────────────────────┐
+        │           MusicViewModel             │
+        │                                      │
+        │  fun processIntent(intent) {         │
+        │      when (intent) {                 │
+        │        PlayPause → togglePlayPause() │
+        │        NextSong  → advance(true)     │
+        │        SeekTo    → updatePosition()  │
+        │      }                               │
+        │  }                                   │
+        │            │              │          │
+        │  _state.update{}  _effects.send()   │
+        └────────────┬──────────────┬──────────┘
+                     │              │
+          StateFlow&lt;MusicUiState&gt;  Channel&lt;MusicEffect&gt;
+                     │              │
+           Screen renders       LaunchedEffect collects
+           automatically        → shows notification
+                                → shows toast</div>
+
+  <h3>Why Channel for Effects, not StateFlow?</h3>
+  <table>
+    <tr><th></th><th>StateFlow</th><th>Channel (effects)</th></tr>
+    <tr><td>Replay on re-subscribe</td><td>Yes — replays last value</td><td>No — consumed once and gone</td></tr>
+    <tr><td>Good for</td><td>Ongoing UI state</td><td>Toast, navigation, notification — fire once</td></tr>
+    <tr><td>Risk</td><td>Toast fires again on rotation</td><td>Each event consumed exactly once</td></tr>
+  </table>
+
+  <div class="warn"><strong>Common mistake:</strong> Putting one-shot events (toast, navigation) into <code>StateFlow</code>. On screen recreation, state is re-collected and the toast fires <em>again</em>. Always use <code>Channel</code> for effects.</div>
+</div>
+
+<!-- CH 5 -->
+<div class="chapter" id="ch5">
+  <div class="chapter-num">Chapter 05</div>
+  <h2>State Management in Compose</h2>
+  <p class="chapter-intro">Compose re-runs composable functions when state changes. Understanding the different state holders and when to use each is critical for correctness and performance.</p>
+
+  <h3>State API Comparison</h3>
+  <table>
+    <tr><th>API</th><th>Scope</th><th>Survives Rotation</th><th>Used In</th></tr>
+    <tr><td><code>remember { }</code></td><td>Single composable</td><td>No</td><td>Dashboard — gauge color cache</td></tr>
+    <tr><td><code>rememberSaveable</code></td><td>Single composable</td><td>Yes (Bundle)</td><td>Scroll positions</td></tr>
+    <tr><td><code>StateFlow</code> in ViewModel</td><td>Screen + ViewModel</td><td>Yes</td><td>All ViewModels — main state holder</td></tr>
+    <tr><td><code>derivedStateOf</code></td><td>Composable scope</td><td>No</td><td>Dashboard — speed color threshold</td></tr>
+  </table>
+
+  <h3>derivedStateOf — Smart Recomputation</h3>
+  <pre><span class="cm">// BAD: creates a new Color object on EVERY recomposition</span>
+<span class="kw">val</span> needleColor = <span class="kw">when</span> {
+    animatedSpeed &lt; <span class="nb">80f</span>  -> CarGreen
+    animatedSpeed &lt; <span class="nb">140f</span> -> CarYellow
+    <span class="kw">else</span>                 -> CarRed
+}
+
+<span class="cm">// GOOD: only recomputes when animatedSpeed crosses a threshold</span>
+<span class="kw">val</span> needleColor = <span class="fn">remember</span>(animatedSpeed) {
+    <span class="kw">when</span> {
+        animatedSpeed &lt; <span class="nb">80f</span>  -> CarGreen
+        animatedSpeed &lt; <span class="nb">140f</span> -> CarYellow
+        <span class="kw">else</span>                 -> CarRed
+    }
+}</pre>
+
+  <h3>collectAsStateWithLifecycle vs collectAsState</h3>
+  <table>
+    <tr><th></th><th>collectAsState</th><th>collectAsStateWithLifecycle</th></tr>
+    <tr><td>Pauses when app is backgrounded?</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Battery impact</td><td>Higher</td><td>Lower</td></tr>
+    <tr><td>Recommended for production</td><td>No</td><td>Yes — used throughout this project</td></tr>
+  </table>
+</div>
+
+<!-- CH 6 -->
+<div class="chapter" id="ch6">
+  <div class="chapter-num">Chapter 06</div>
+  <h2>Navigation Compose</h2>
+  <p class="chapter-intro">Navigation Compose provides type-safe screen routing integrated with the Compose lifecycle, replacing the Fragment back stack.</p>
+
+  <div class="wwh">
+    <div class="card card-what"><span class="card-label">What</span><p>A <code>NavHost</code> composable hosts all screens. Each screen is a <code>composable("route") { }</code> block. A <code>NavController</code> manages the back stack and current destination.</p></div>
+    <div class="card card-why"><span class="card-label">Why</span><p>Fragments + XML nav graph are complex and fragile. Navigation Compose is pure Kotlin, lifecycle-aware, and integrates naturally with Compose animations and ViewModel scoping.</p></div>
+    <div class="card card-how"><span class="card-label">How</span><p><code>rememberNavController()</code> creates the controller. <code>NavHost</code> declares all routes with animated transitions. <code>currentBackStackEntryAsState()</code> drives the bottom bar highlight.</p></div>
+  </div>
+
+  <pre><span class="cm">// Sealed class prevents typo bugs in route strings</span>
+<span class="kw">sealed class</span> <span class="ty">Screen</span>(<span class="kw">val</span> route: <span class="ty">String</span>) {
+    <span class="kw">data object</span> <span class="ty">Dashboard</span>     : <span class="ty">Screen</span>(<span class="str">"dashboard"</span>)
+    <span class="kw">data object</span> <span class="ty">Music</span>         : <span class="ty">Screen</span>(<span class="str">"music"</span>)
+    <span class="kw">data object</span> <span class="ty">Notifications</span> : <span class="ty">Screen</span>(<span class="str">"notifications"</span>)
+    <span class="kw">data object</span> <span class="ty">Settings</span>      : <span class="ty">Screen</span>(<span class="str">"settings"</span>)
+}
+
+<span class="cm">// NavHost with slide-in / slide-out screen transitions</span>
+<span class="fn">NavHost</span>(
+    navController    = navController,
+    startDestination = <span class="ty">Screen</span>.Dashboard.route,
+    enterTransition  = { <span class="fn">slideIntoContainer</span>(<span class="ty">SlideDirection</span>.Start, <span class="fn">tween</span>(<span class="nb">300</span>)) },
+    exitTransition   = { <span class="fn">slideOutOfContainer</span>(<span class="ty">SlideDirection</span>.Start, <span class="fn">tween</span>(<span class="nb">300</span>)) },
+) {
+    <span class="fn">composable</span>(<span class="ty">Screen</span>.Dashboard.route)     { <span class="fn">DashboardScreen</span>(it) }
+    <span class="fn">composable</span>(<span class="ty">Screen</span>.Music.route)         { <span class="fn">MusicScreen</span>(it) }
+    <span class="fn">composable</span>(<span class="ty">Screen</span>.Notifications.route) { <span class="fn">NotificationsScreen</span>(it) }
+    <span class="fn">composable</span>(<span class="ty">Screen</span>.Settings.route)      { <span class="fn">SettingsScreen</span>(it) }
+}
+
+<span class="cm">// Smart back stack — no duplicate screens, state restored on return</span>
+navController.<span class="fn">navigate</span>(route) {
+    <span class="fn">popUpTo</span>(navController.graph.startDestinationId) { saveState = <span class="nb">true</span> }
+    launchSingleTop = <span class="nb">true</span>
+    restoreState    = <span class="nb">true</span>
+}</pre>
+</div>
+
+<!-- CH 7 -->
+<div class="chapter" id="ch7">
+  <div class="chapter-num">Chapter 07</div>
+  <h2>Canvas API — Custom Speedometer</h2>
+  <p class="chapter-intro">The Dashboard speedometer is drawn entirely with the Compose Canvas API — no images, no SVGs, just code. This demonstrates low-level drawing in a declarative context.</p>
+
+  <div class="wwh">
+    <div class="card card-what"><span class="card-label">What</span><p>The <code>Canvas { }</code> composable provides a <code>DrawScope</code> where you call <code>drawArc</code>, <code>drawLine</code>, <code>drawCircle</code>, and native Android Canvas methods for text rendering.</p></div>
+    <div class="card card-why"><span class="card-label">Why</span><p>Standard Compose components cannot draw arcs or custom paths. Canvas is the escape hatch for any custom graphic — gauges, charts, progress rings, wave animations.</p></div>
+    <div class="card card-how"><span class="card-label">How</span><p>The speedometer uses <code>drawArc</code> twice: once for the gray background track (270° sweep) and once for the colored speed arc (0% to 100% of 270°). Tick marks use <code>nativeCanvas.drawLine</code>.</p></div>
+  </div>
+
+  <pre><span class="kw">private fun</span> <span class="ty">DrawScope</span>.<span class="fn">drawSpeedometer</span>(speed: <span class="ty">Float</span>, maxSpeed: <span class="ty">Float</span>) {
+    <span class="kw">val</span> cx = size.width / <span class="nb">2f</span>
+    <span class="kw">val</span> cy = size.height / <span class="nb">2f</span>
+    <span class="kw">val</span> radius  = size.minDimension / <span class="nb">2f</span> * <span class="nb">0.80f</span>
+    <span class="kw">val</span> strokeW = <span class="nb">18</span>.dp.<span class="fn">toPx</span>()
+
+    <span class="cm">// 1. Gray background track — full 270°</span>
+    <span class="fn">drawArc</span>(
+        color      = Color(<span class="nb">0xFF2A2A3A</span>),
+        startAngle = <span class="nb">135f</span>,   <span class="cm">// starts at bottom-left (car gauge style)</span>
+        sweepAngle = <span class="nb">270f</span>,
+        useCenter  = <span class="nb">false</span>,
+        style      = <span class="ty">Stroke</span>(strokeW, cap = <span class="ty">StrokeCap</span>.Round)
+    )
+
+    <span class="cm">// 2. Colored speed arc — 0% to speed%</span>
+    <span class="kw">val</span> sweep = <span class="nb">270f</span> * (speed / maxSpeed).<span class="fn">coerceIn</span>(<span class="nb">0f</span>, <span class="nb">1f</span>)
+    <span class="fn">drawArc</span>(
+        color      = needleColor,   <span class="cm">// green/yellow/red by speed</span>
+        startAngle = <span class="nb">135f</span>,
+        sweepAngle = sweep,
+        useCenter  = <span class="nb">false</span>,
+        style      = <span class="ty">Stroke</span>(strokeW, cap = <span class="ty">StrokeCap</span>.Round)
+    )
+
+    <span class="cm">// 3. Speed number in center</span>
+    drawContext.canvas.nativeCanvas.<span class="fn">drawText</span>(
+        speed.<span class="fn">toInt</span>().<span class="fn">toString</span>(), cx, cy + <span class="nb">22</span>.dp.<span class="fn">toPx</span>(),
+        <span class="ty">Paint</span>().<span class="fn">apply</span> { textSize = <span class="nb">64</span>.dp.<span class="fn">toPx</span>(); textAlign = <span class="ty">Align</span>.CENTER }
+    )
+}</pre>
+
+  <div class="diagram">     startAngle = 135°
+      (bottom-left)
+            ↓
+      ┌──── · ────┐
+      │   ╭───╮   │   Arc sweeps 270° clockwise
+    · │  ║ 120 ║  │ ·  from 135° to 135°+270° = 405°
+      │  ║     ║  │   (bottom-right)
+      └──╰─────╯──┘
+         ↑     ↑
+       0 km/h  220 km/h</div>
+</div>
+
+<!-- CH 8 -->
+<div class="chapter" id="ch8">
+  <div class="chapter-num">Chapter 08</div>
+  <h2>Animations in Compose</h2>
+  <p class="chapter-intro">Compose has a rich, layered animation API. This project uses value animations, visibility animations, and screen transition animations.</p>
+
+  <table>
+    <tr><th>API</th><th>Animates</th><th>Where Used</th></tr>
+    <tr><td><code>animateFloatAsState</code></td><td>Float value over time</td><td>Speedometer arc, seek bar progress</td></tr>
+    <tr><td><code>animateColorAsState</code></td><td>Color cross-fade</td><td>Album art, playlist item highlight, notification card</td></tr>
+    <tr><td><code>AnimatedVisibility</code></td><td>Show/hide composable</td><td>Play icon on album art, notification shrink-out</td></tr>
+    <tr><td>NavHost transitions</td><td>Screen slide</td><td>All 4 screen transitions (left/right slide)</td></tr>
+  </table>
+
+  <pre><span class="cm">// animateFloatAsState — smooth speedometer needle</span>
+<span class="kw">val</span> animatedSpeed <span class="kw">by</span> <span class="fn">animateFloatAsState</span>(
+    targetValue   = stats.speedKmh,
+    animationSpec = <span class="fn">tween</span>(durationMillis = <span class="nb">800</span>),
+    label         = <span class="str">"speedAnim"</span>
+)
+
+<span class="cm">// animateColorAsState — album art cross-fades when song changes</span>
+<span class="kw">val</span> albumColor <span class="kw">by</span> <span class="fn">animateColorAsState</span>(
+    targetValue   = <span class="ty">Color</span>(song?.albumColorHex ?: <span class="nb">0xFF00D4FF</span>),
+    animationSpec = <span class="fn">tween</span>(<span class="nb">600</span>),
+    label         = <span class="str">"albumColor"</span>
+)
+
+<span class="cm">// AnimatedVisibility — play icon appears/disappears with fade</span>
+<span class="ty">AnimatedVisibility</span>(
+    visible = state.isPlaying,
+    enter   = <span class="fn">fadeIn</span>(),
+    exit    = <span class="fn">fadeOut</span>()
+) {
+    <span class="ty">Icon</span>(<span class="ty">Icons</span>.Default.PlayArrow, <span class="str">"Playing"</span>)
+}
+
+<span class="cm">// Notification card shrinks vertically when dismissed</span>
+<span class="ty">AnimatedVisibility</span>(
+    visible = <span class="nb">true</span>,
+    exit    = <span class="fn">shrinkVertically</span>(<span class="fn">tween</span>(<span class="nb">300</span>)) + <span class="fn">fadeOut</span>()
+) {
+    <span class="ty">NotificationCard</span>(notification)
+}</pre>
+</div>
+
+<!-- CH 9 -->
+<div class="chapter" id="ch9">
+  <div class="chapter-num">Chapter 09</div>
+  <h2>LazyColumn — Performance-First Lists</h2>
+  <p class="chapter-intro"><code>LazyColumn</code> is Compose's equivalent of RecyclerView. It only composes and lays out the items visible on screen.</p>
+
+  <div class="wwh">
+    <div class="card card-what"><span class="card-label">What</span><p>A vertically scrolling list that only composes items currently visible on screen (virtualization). Items outside the viewport are disposed and recomposed when they scroll back into view.</p></div>
+    <div class="card card-why"><span class="card-label">Why</span><p>Composing 1000 items at once would be extremely slow. LazyColumn solves this — only ~10 visible items are ever in memory at once.</p></div>
+    <div class="card card-how"><span class="card-label">How</span><p>Used in Music playlist (<code>itemsIndexed</code>), Notifications (<code>items</code> with stable keys), and Settings (mixed <code>item { }</code> blocks grouped by section).</p></div>
+  </div>
+
+  <pre><span class="cm">// BAD: no key → Compose can't track items across list updates</span>
+<span class="fn">items</span>(state.songs) { song -> <span class="fn">PlaylistItem</span>(song) }
+
+<span class="cm">// GOOD: stable key → only changed items recompose</span>
+<span class="fn">items</span>(
+    items = state.songs,
+    key   = { it.id }
+) { song -> <span class="fn">PlaylistItem</span>(song) }
+
+<span class="cm">// itemsIndexed: index + item (needed to highlight the active song)</span>
+<span class="fn">itemsIndexed</span>(
+    items = state.songs,
+    key   = { _, song -> song.id }
+) { index, song ->
+    <span class="fn">PlaylistItem</span>(
+        song      = song,
+        isActive  = index == state.currentSongIndex,
+        onClick   = { vm.<span class="fn">processIntent</span>(<span class="ty">MusicIntent</span>.<span class="ty">SelectSong</span>(song.id)) }
+    )
+}</pre>
+</div>
+
+<!-- CH 10 -->
+<div class="chapter" id="ch10">
+  <div class="chapter-num">Chapter 10</div>
+  <h2>Side Effects — LaunchedEffect</h2>
+  <p class="chapter-intro">Compose composables must be side-effect free during composition. Compose provides structured APIs for effects that must happen in sync with the composable lifecycle.</p>
+
+  <table>
+    <tr><th>API</th><th>When it Runs</th><th>When it Cancels</th><th>Used For</th></tr>
+    <tr><td><code>LaunchedEffect(key)</code></td><td>When key changes / first composition</td><td>When key changes / leaves composition</td><td>Collecting Channel effects, one-time API calls</td></tr>
+    <tr><td><code>DisposableEffect(key)</code></td><td>When key changes / first composition</td><td><code>onDispose</code> block</td><td>Registering/unregistering listeners</td></tr>
+    <tr><td><code>SideEffect</code></td><td>After every successful recomposition</td><td>Never</td><td>Syncing Compose state with non-Compose objects</td></tr>
+  </table>
+
+  <pre><span class="an">@Composable</span>
+<span class="kw">fun</span> <span class="fn">MusicScreen</span>(vm: <span class="ty">MusicViewModel</span> = <span class="fn">viewModel</span>()) {
+    <span class="kw">val</span> context  = <span class="fn">LocalContext</span>.current
+    <span class="kw">val</span> notifMgr = <span class="fn">remember</span>(context) { <span class="ty">CarNotificationManager</span>(context) }
+
+    <span class="cm">// LaunchedEffect(Unit) → starts once, lives as long as MusicScreen is shown</span>
+    <span class="fn">LaunchedEffect</span>(<span class="ty">Unit</span>) {
+        vm.effects.<span class="fn">collect</span> { effect ->
+            <span class="kw">when</span> (effect) {
+                <span class="kw">is</span> <span class="ty">ShowNotification</span>   -> notifMgr.<span class="fn">showMusicNotification</span>(effect.song)
+                <span class="ty">DismissNotification</span>   -> notifMgr.<span class="fn">dismissMusicNotification</span>()
+                <span class="kw">is</span> <span class="ty">ShowToast</span>          -> <span class="ty">Toast</span>.<span class="fn">makeText</span>(context, effect.message, <span class="ty">LENGTH_SHORT</span>).<span class="fn">show</span>()
+            }
+        }
+    }
+}</pre>
+
+  <div class="note"><strong>Why Unit as the key?</strong> <code>LaunchedEffect(Unit)</code> means the coroutine starts once and runs for the composable's entire lifetime. If you used a changing state value as the key, the coroutine would cancel and restart every time that value changes — causing missed effects.</div>
+</div>
+
+<!-- CH 11 -->
+<div class="chapter" id="ch11">
+  <div class="chapter-num">Chapter 11</div>
+  <h2>Android Notifications</h2>
+  <p class="chapter-intro">The app uses two Android notification channels — one silent persistent media notification and one high-priority car alert notification.</p>
+
+  <div class="wwh">
+    <div class="card card-what"><span class="card-label">What</span><p>Android Notification Channels (API 26+) group notifications by type. Each channel has its own importance level, sound setting, and can be controlled independently by the user in system settings.</p></div>
+    <div class="card card-why"><span class="card-label">Why</span><p>Without channels, all notifications have the same priority. Two channels let music stay silent/persistent while car alerts pop up as heads-up banners — giving the user granular control.</p></div>
+    <div class="card card-how"><span class="card-label">How</span><p><code>CarNotificationManager</code> creates channels in <code>MainActivity.onCreate</code>. The MVI ViewModel sends a <code>ShowNotification</code> effect, which the Screen handles in <code>LaunchedEffect</code>.</p></div>
+  </div>
+
+  <pre><span class="cm">// Two channels — silent music + high-priority alerts</span>
+<span class="kw">val</span> musicChannel = <span class="ty">NotificationChannel</span>(
+    <span class="str">"car_music_channel"</span>, <span class="str">"Music Playback"</span>,
+    <span class="ty">NotificationManager</span>.IMPORTANCE_LOW   <span class="cm">// no sound, no vibration</span>
+)
+<span class="kw">val</span> alertChannel = <span class="ty">NotificationChannel</span>(
+    <span class="str">"car_alert_channel"</span>, <span class="str">"Car Alerts"</span>,
+    <span class="ty">NotificationManager</span>.IMPORTANCE_HIGH  <span class="cm">// heads-up banner</span>
+)
+
+<span class="cm">// Runtime permission — required on Android 13+ (minSdk 35 in this project)</span>
+requestPermissionLauncher.<span class="fn">launch</span>(<span class="ty">Manifest</span>.permission.POST_NOTIFICATIONS)</pre>
+
+  <h3>Notification Flow</h3>
+  <div class="diagram">User taps Play
+     │
+     │  processIntent(MusicIntent.PlayPause)
+     ▼
+MusicViewModel → _effects.send(ShowNotification(song))
+     │
+     │  Channel delivers to
+     ▼
+MusicScreen.LaunchedEffect { vm.effects.collect { ... } }
+     │
+     ▼
+CarNotificationManager.showMusicNotification(song)
+     │
+     ▼
+System Notification Shade
+┌────────────────────────────────────┐
+│ ♫  Midnight Drive                 │
+│    The Weeknd • After Hours       │
+└────────────────────────────────────┘</div>
+</div>
+
+<!-- CH 12 -->
+<div class="chapter" id="ch12">
+  <div class="chapter-num">Chapter 12</div>
+  <h2>Performance Optimizations</h2>
+  <p class="chapter-intro">Compose is fast by default, but incorrect state usage can cause unnecessary recompositions. This project applies several techniques to ensure only the right composables update.</p>
+
+  <table>
+    <tr><th>Technique</th><th>Location</th><th>Benefit</th></tr>
+    <tr><td><code>@Immutable</code> on data classes</td><td>All models</td><td>Compose skips recomposition when reference is unchanged</td></tr>
+    <tr><td>Stable <code>key</code> in LazyColumn</td><td>Playlist, Alerts</td><td>Only changed list items recompose</td></tr>
+    <tr><td><code>remember(key)</code> for derived values</td><td>Dashboard</td><td>Gauge color not re-allocated every frame</td></tr>
+    <tr><td><code>collectAsStateWithLifecycle</code></td><td>All screens</td><td>Collection pauses when app is backgrounded (saves battery)</td></tr>
+    <tr><td><code>launchSingleTop</code> in navigation</td><td>AppNavigation</td><td>Prevents duplicate screen instances in back stack</td></tr>
+    <tr><td><code>Channel.BUFFERED</code> for effects</td><td>MusicViewModel</td><td>Effects not dropped when UI briefly unsubscribes</td></tr>
+    <tr><td>Single <code>StateFlow&lt;UiState&gt;</code></td><td>All ViewModels</td><td>One state emission per update, not N LiveData emissions</td></tr>
+    <tr><td><code>viewModelScope</code> coroutines</td><td>All ViewModels</td><td>All coroutines auto-cancelled when ViewModel clears</td></tr>
+  </table>
+
+  <pre><span class="cm">// @Immutable tells Compose this class's properties never change after creation</span>
+<span class="an">@Immutable</span>
+<span class="kw">data class</span> <span class="ty">CarStats</span>(
+    <span class="kw">val</span> speedKmh: <span class="ty">Float</span>,
+    <span class="kw">val</span> rpm: <span class="ty">Float</span>,
+    <span class="cm">// ...all val, no var</span>
+)
+
+<span class="cm">// remember(key) — needleColor only recomputed when speed crosses threshold</span>
+<span class="kw">val</span> needleColor = <span class="fn">remember</span>(animatedSpeed) {
+    <span class="kw">when</span> {
+        animatedSpeed &lt; <span class="nb">80f</span>  -> CarGreen
+        animatedSpeed &lt; <span class="nb">140f</span> -> CarYellow
+        <span class="kw">else</span>                 -> CarRed
+    }
+}</pre>
+</div>
+
+<!-- CH 13 -->
+<div class="chapter" id="ch13">
+  <div class="chapter-num">Chapter 13</div>
+  <h2>Material 3 Components Used</h2>
+  <p class="chapter-intro">The app uses Material 3 (Material You) throughout, customized with the dark neon car palette via a forced dark <code>darkColorScheme</code>.</p>
+
+  <table>
+    <tr><th>Component</th><th>Screen</th><th>Purpose</th></tr>
+    <tr><td><code>Scaffold</code></td><td>AppNavigation</td><td>Layout slots for bottom bar and content padding</td></tr>
+    <tr><td><code>NavigationBar</code> + <code>NavigationBarItem</code></td><td>AppNavigation</td><td>Persistent 4-tab bottom navigation</td></tr>
+    <tr><td><code>LinearProgressIndicator</code></td><td>Dashboard</td><td>Fuel and battery level bars</td></tr>
+    <tr><td><code>Slider</code></td><td>Music, Settings</td><td>Seek bar, volume, brightness controls</td></tr>
+    <tr><td><code>Switch</code></td><td>Settings</td><td>Bluetooth, Notifications, Auto-Lock toggles</td></tr>
+    <tr><td><code>FilterChip</code></td><td>Settings</td><td>Speed unit (KMH/MPH) and map theme selector</td></tr>
+    <tr><td><code>Icon</code> + <code>IconButton</code></td><td>Music</td><td>Playback controls (play, pause, skip, shuffle, repeat)</td></tr>
+    <tr><td><code>TextButton</code></td><td>Notifications</td><td>"Mark all read" action button</td></tr>
+  </table>
+
+  <pre><span class="cm">// ui/theme/Theme.kt — always dark, forced car palette</span>
+<span class="kw">private val</span> CarColorScheme = <span class="fn">darkColorScheme</span>(
+    primary      = CarCyan,
+    secondary    = CarOrange,
+    tertiary     = CarPurple,
+    background   = CarBackground,
+    surface      = CarSurface,
+    error        = CarRed,
+)
+
+<span class="an">@Composable</span>
+<span class="kw">fun</span> <span class="fn">MultimediaDashboardTheme</span>(content: <span class="an">@Composable</span> () -> <span class="ty">Unit</span>) {
+    <span class="ty">MaterialTheme</span>(colorScheme = CarColorScheme, content = content)
+}</pre>
+</div>
+
+<!-- CH 14 -->
+<div class="chapter" id="ch14">
+  <div class="chapter-num">Chapter 14</div>
+  <h2>Architecture Decision Record</h2>
+  <p class="chapter-intro">Why was each major technical decision made? This records the reasoning so future readers understand the trade-offs.</p>
+
+  <h3>MVVM for Dashboard/Settings, MVI for Music</h3>
+  <table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Why MVVM for Dashboard?</td><td>Dashboard has simple state — just display live telemetry. No complex user interactions that need typed Intents. MVVM is simpler and appropriate.</td></tr>
+    <tr><td>Why MVI for Music?</td><td>Music has many interactions (play, pause, seek, shuffle, repeat, select) plus one-shot effects (notifications, toasts). MVI's Intent model makes every action traceable and testable.</td></tr>
+    <tr><td>Why not a global store?</td><td>Android's ViewModel lifecycle provides natural scope. A global store would require careful lifecycle management and is overkill for 4 screens.</td></tr>
+  </table>
+
+  <h3>Fake Repositories Instead of Real Data</h3>
+  <p style="color:var(--muted);font-size:13px;margin:12px 0;">
+    Fake implementations keep the focus on architecture and Compose patterns. The
+    <em>interface + implementation</em> pattern means swapping in a real
+    <code>RoomCarRepository</code> or <code>RetrofitMusicRepository</code> later requires
+    <strong>zero changes</strong> to the ViewModel or UI — only a new implementation
+    and a dependency injection binding.
+  </p>
+
+  <h3>What to Add Next</h3>
+  <ol class="steps">
+    <li><strong>Hilt Dependency Injection</strong> — inject repositories into ViewModels instead of using default constructor parameters</li>
+    <li><strong>Room Database</strong> — persist car notifications and settings across restarts</li>
+    <li><strong>DataStore Preferences</strong> — store Settings values persistently</li>
+    <li><strong>Media3 / ExoPlayer</strong> — replace the simulated playback timer with real audio</li>
+    <li><strong>Unit Tests</strong> — test each ViewModel with <code>kotlinx-coroutines-test</code></li>
+    <li><strong>Compose UI Tests</strong> — test screens with <code>ComposeTestRule</code></li>
+    <li><strong>Modularization</strong> — split into <code>:feature:dashboard</code>, <code>:feature:music</code> modules for faster builds</li>
+  </ol>
+
+  <div class="footer">
+    <p>Car Multimedia Dashboard App &nbsp;|&nbsp; Kotlin from Scratch EP02</p>
+    <p style="margin-top:6px;">Architecture: MVVM + MVI &nbsp;·&nbsp; UI: Jetpack Compose + Material 3 &nbsp;·&nbsp; Min SDK: 35 &nbsp;·&nbsp; Target SDK: 36</p>
+    <p style="margin-top:10px;padding:10px;background:var(--surface);border-radius:8px;display:inline-block;">
+      To save as PDF: Open this file in <strong>Chrome or Edge</strong> → <strong>Ctrl+P</strong> → Destination: <strong>Save as PDF</strong> → Save
+    </p>
+  </div>
+</div>
+
+</div><!-- end page-wrap -->
+</body>
+</html>
